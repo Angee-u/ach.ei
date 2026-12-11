@@ -1,5 +1,7 @@
+import sharp from 'sharp';
+
 export type FotoItem = {
-	conteudo: ArrayBuffer;
+	conteudo: Buffer;
 	tipo: 'image/jpeg' | 'image/png' | 'image/webp';
 };
 
@@ -23,6 +25,23 @@ function detectarTipo(bytes: Uint8Array): FotoItem['tipo'] | undefined {
 	}
 }
 
+// Gera a imagem de novo do zero. Isso apaga o EXIF (que pode ter o GPS de onde a foto
+// foi tirada), aplica a rotação do celular e diminui fotos muito grandes.
+async function limparImagem(conteudo: Buffer, tipo: FotoItem['tipo']) {
+	let imagem = sharp(conteudo).rotate().resize({
+		width: 1600,
+		height: 1600,
+		fit: 'inside',
+		withoutEnlargement: true
+	});
+
+	if (tipo === 'image/jpeg') imagem = imagem.jpeg({ quality: 82 });
+	else if (tipo === 'image/png') imagem = imagem.png();
+	else imagem = imagem.webp({ quality: 80 });
+
+	return imagem.toBuffer();
+}
+
 export async function lerFoto(
 	arquivo: FormDataEntryValue | null
 ): Promise<{ foto?: FotoItem; erro?: string }> {
@@ -36,11 +55,16 @@ export async function lerFoto(
 		return { erro: 'A foto deve ter até 3 MB.' };
 	}
 
-	const conteudo = await arquivo.arrayBuffer();
-	const tipo = detectarTipo(new Uint8Array(conteudo));
+	const original = Buffer.from(await arquivo.arrayBuffer());
+	const tipo = detectarTipo(original);
 	if (!tipo) {
 		return { erro: 'Escolha uma imagem JPG, PNG ou WebP.' };
 	}
 
-	return { foto: { conteudo, tipo } };
+	try {
+		return { foto: { conteudo: await limparImagem(original, tipo), tipo } };
+	} catch {
+		// assinatura certa mas arquivo corrompido
+		return { erro: 'Não foi possível abrir essa imagem. Tente outra.' };
+	}
 }

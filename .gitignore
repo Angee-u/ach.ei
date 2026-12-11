@@ -1,23 +1,69 @@
-node_modules
+# Dependências
+node_modules/
 
-# Output
-.output
-.vercel
-.netlify
-.wrangler
-/.svelte-kit
-/build
+# Build e arquivos gerados pelo SvelteKit/Vite
+/.svelte-kit/
+/build/
+/dist/
+.output/
+.vercel/
+.netlify/
+.wrangler/
+vite.config.js.timestamp-*
+vite.config.ts.timestamp-*
 
-# OS
-.DS_Store
-Thumbs.db
-
-# Env
+# Variáveis de ambiente (senha do banco, SMTP). Só o .env.example vai para o repositório
 .env
 .env.*
 !.env.example
-!.env.test
 
-# Vite
-vite.config.js.timestamp-*
-vite.config.ts.timestamp-*
+# Chaves e certificados
+*.pem
+*.key
+*.crt
+*.p12
+
+# Backups e dumps do banco (os .sql de db/ continuam versionados)
+*.dump
+*.backup
+*.bak
+dump.sql
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Testes e cache
+coverage/
+test-results/
+playwright-report/
+.cache/
+.eslintcache
+*.tsbuildinfo
+
+# Configurações locais do editor (extensions.json continua, é a recomendação do projeto)
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.suo
+
+# Configurações locais de ferramentas de IA
+.claude/settings.local.json
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Arquivos temporários
+tmp/
+temp/
+*.tmp
+
+# Anotações internas do grupo
+NOTAS-DO-PROJETO.md
+*.rascunho.md

@@ -36,6 +36,11 @@ main {
 	flex: 1;
 }
 
+/* o div que envolve o app (app.html). Sem style inline por causa da CSP */
+.raiz {
+	display: contents;
+}
+
 .largura {
 	width: min(73rem, calc(100% - 4rem));
 	margin-inline: auto;
@@ -156,6 +161,174 @@ a {
 	background: var(--azul-escuro);
 }
 
+/* Layout das páginas de formulário (/registrar e /mural/[id]/editar). */
+.registro {
+	display: grid;
+	grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr);
+	align-items: start;
+	gap: clamp(1rem, 3vw, 2.25rem);
+	padding-block: clamp(1.4rem, 4vw, 3rem);
+}
+
+.orientacao {
+	padding: clamp(1.45rem, 4vw, 2.5rem);
+	border-radius: 1.1rem;
+	background: var(--azul);
+	color: white;
+}
+
+.orientacao h1 {
+	max-width: 8ch;
+}
+
+.orientacao p {
+	max-width: 27ch;
+	margin: 0.85rem 0 0;
+	color: #f0f2ff;
+}
+
+.ficha {
+	min-width: 0;
+	padding: clamp(1.1rem, 3vw, 1.75rem);
+	border: 1px solid var(--borda);
+	border-radius: 1.1rem;
+	background: var(--papel);
+}
+
+.feedback {
+	margin: 0 0 1rem;
+	padding: 0.7rem 0.85rem;
+	border-radius: 0.55rem;
+	border-left: 3px solid #4c7426;
+	background: #eef7de;
+	overflow-wrap: anywhere;
+}
+
+.feedback p {
+	margin: 0.2rem 0;
+}
+
+.feedback.erro {
+	border-color: #ac2d27;
+	background: #fff0ef;
+	color: #802520;
+}
+
+/* Formulários (itens, login, cadastro, alertas...) */
+.formulario {
+	display: grid;
+	gap: 0.95rem;
+}
+
+.formulario fieldset {
+	min-inline-size: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.formulario legend, .campo > label {
+	padding: 0;
+	font-weight: 700;
+}
+
+.campo {
+	display: grid;
+	min-width: 0;
+	gap: 0.25rem;
+}
+
+.campo input:not([type='checkbox']):not([type='radio']), .campo textarea, .campo select {
+	width: 100%;
+	padding: 0.52rem 0.68rem;
+	border: 1px solid #8c95b3;
+	border-radius: 0.55rem;
+	background: var(--papel);
+	color: inherit;
+	font: inherit;
+}
+
+.campo textarea {
+	resize: vertical;
+}
+
+.campo [aria-invalid='true'] {
+	border-color: #ac2d27;
+}
+
+.formulario input[type='radio'], .formulario input[type='checkbox'] {
+	width: 1.08rem;
+	height: 1.08rem;
+	margin: 0;
+	accent-color: var(--azul);
+}
+
+.formulario button {
+	justify-self: start;
+}
+
+.ajuda {
+	margin: 0;
+	color: var(--suave);
+	font-size: 0.88rem;
+}
+
+.mensagem-erro {
+	margin: 0.2rem 0 0;
+	color: #802520;
+	font-size: 0.9rem;
+	font-weight: 650;
+}
+
+.rodape-ficha {
+	margin: 1.2rem 0 0;
+	color: var(--suave);
+}
+
+.botao-secundario {
+	padding: 0.45rem 0.75rem;
+	border: 1px solid var(--azul);
+	border-radius: 0.55rem;
+	background: var(--papel);
+	color: var(--azul);
+	font: inherit;
+	font-weight: 650;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+.botao-perigo {
+	border-color: #ac2d27;
+	color: #802520;
+}
+
+.cartao {
+	padding: 1rem 1.2rem;
+	border: 1px solid var(--borda);
+	border-radius: 0.9rem;
+	background: var(--papel);
+}
+
+.etiqueta {
+	display: inline-block;
+	padding: 0.15rem 0.5rem;
+	border-radius: 0.36rem;
+	background: #eaf0ff;
+	color: #263caa;
+	font-size: 0.8rem;
+	font-weight: 700;
+}
+
+.etiqueta.perdido {
+	background: #fff0da;
+	color: #874109;
+}
+
+.etiqueta.neutra {
+	background: #eceef4;
+	color: var(--suave);
+}
+
 :focus-visible {
 	outline: 2px solid var(--azul);
 	outline-offset: 3px;
@@ -170,4 +343,14 @@ a {
 		padding-block: 0.5rem;
 	}
 
+}
+
+@media (max-width: 735px) {
+	.registro {
+		grid-template-columns: 1fr;
+	}
+
+	.orientacao h1 {
+		max-width: none;
+	}
 }

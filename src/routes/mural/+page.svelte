@@ -1,9 +1,22 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { categorias } from '#lib/avisos.js';
+	import { formatarData } from '#lib/formato.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+
+	const excluido = $derived(page.url.searchParams.has('excluido'));
+	const filtrando = $derived(
+		Boolean(data.filtros.tipo || data.filtros.categoria || data.filtros.localId || data.filtros.busca)
+	);
+
+	// monta o link de outra página mantendo os filtros atuais
+	function linkPagina(numero: number) {
+		const parametros = new URLSearchParams(page.url.search);
+		parametros.set('pagina', String(numero));
+		return '?' + parametros.toString();
+	}
 </script>
 
 <svelte:head>
@@ -13,40 +26,108 @@
 <div class="titulo-pagina">
 	<div>
 		<h1>Mural de itens</h1>
-		<p class="introducao">{data.itens.length} {data.itens.length === 1 ? 'registro' : 'registros'} no mural</p>
+		<p class="introducao">
+			{data.filtros.status === 'devolvido' ? 'Itens que já voltaram para o dono' : 'Itens perdidos e encontrados no campus'}
+		</p>
 	</div>
-	<a class="botao" href={resolve('/registrar')}>Registrar item <span aria-hidden="true">+</span></a>
+	<a class="botao" href="/registrar">Registrar item <span aria-hidden="true">+</span></a>
 </div>
 
-<div class="colunas cabecalho-lista" aria-hidden="true">
-	<span>Situação</span>
-	<span>Item</span>
-	<span>Local</span>
-</div>
-<ul class="lista" aria-label="Itens perdidos e encontrados">
-	{#each data.itens as item (item.id)}
-		<li
-			class="colunas"
-			class:selecionado={page.url.hash === '#item-' + item.id}
-			id={'item-' + item.id}
-		>
-			<span class:perdido={item.tipo === 'perdido'} class="situacao">
-				{item.tipo === 'perdido' ? 'Perdido' : 'Encontrado'}
-			</span>
-			<div>
-				<h2>{item.nome}</h2>
-				<p class="descricao">{item.descricao}</p>
-				{#if item.temFoto}
-					{@const foto = resolve('/mural/[id]/foto', { id: String(item.id) })}
-					<a href={foto} class="foto" data-sveltekit-reload aria-label={'Abrir foto de ' + item.nome}>
-						<img src={foto} alt="" width="112" height="84" loading="lazy" />
-					</a>
-				{/if}
-			</div>
-			<p class="local">{item.local}</p>
-		</li>
-	{/each}
-</ul>
+{#if excluido}
+	<p class="aviso-status" role="status">Aviso excluído.</p>
+{/if}
+
+<form class="filtros" method="GET" role="search">
+	<div class="campo busca">
+		<label for="busca">Buscar</label>
+		<input id="busca" name="busca" type="search" value={data.filtros.busca ?? ''} placeholder="Ex.: garrafa, chave, relógio" maxlength="60" />
+	</div>
+	<div class="campo">
+		<label for="tipo">Situação</label>
+		<select id="tipo" name="tipo">
+			<option value="">Todos</option>
+			<option value="perdido" selected={data.filtros.tipo === 'perdido'}>Perdidos</option>
+			<option value="encontrado" selected={data.filtros.tipo === 'encontrado'}>Encontrados</option>
+		</select>
+	</div>
+	<div class="campo">
+		<label for="categoria">Categoria</label>
+		<select id="categoria" name="categoria">
+			<option value="">Todas</option>
+			{#each Object.entries(categorias) as [valor, nome] (valor)}
+				<option value={valor} selected={data.filtros.categoria === valor}>{nome}</option>
+			{/each}
+		</select>
+	</div>
+	<div class="campo">
+		<label for="local">Local</label>
+		<select id="local" name="local">
+			<option value="">Todos</option>
+			{#each data.locais as local (local.id)}
+				<option value={local.id} selected={data.filtros.localId === local.id}>{local.nome}</option>
+			{/each}
+		</select>
+	</div>
+	<div class="campo">
+		<label for="status">Mostrar</label>
+		<select id="status" name="status">
+			<option value="aberto">Em aberto</option>
+			<option value="devolvido" selected={data.filtros.status === 'devolvido'}>Já devolvidos</option>
+		</select>
+	</div>
+	<button class="botao" type="submit">Filtrar</button>
+	{#if filtrando}
+		<a href="/mural">Limpar filtros</a>
+	{/if}
+</form>
+
+{#if data.itens.length === 0}
+	<p class="vazio">{filtrando ? 'Nenhum item com esses filtros.' : 'Nenhum aviso por aqui ainda.'}</p>
+{:else}
+	<div class="colunas cabecalho-lista" aria-hidden="true">
+		<span>Situação</span>
+		<span>Item</span>
+		<span>Local</span>
+	</div>
+	<ul class="lista" aria-label="Itens perdidos e encontrados">
+		{#each data.itens as item (item.id)}
+			<li class="colunas" class:selecionado={page.url.hash === '#item-' + item.id} id={'item-' + item.id}>
+				<span class:perdido={item.tipo === 'perdido'} class="situacao">
+					{item.tipo === 'perdido' ? 'Perdido' : 'Encontrado'}
+				</span>
+				<div>
+					<h2><a href={'/mural/' + item.id}>{item.nome}</a></h2>
+					<p class="descricao">{item.descricao}</p>
+					<p class="detalhes">
+						{categorias[item.categoria]}
+						{#if item.sensivel}· <strong>item sensível</strong>{/if}
+					</p>
+					{#if item.temFoto && !item.sensivel}
+						<a href={'/mural/' + item.id} class="foto" aria-label={'Ver ' + item.nome}>
+							<img src={'/mural/' + item.id + '/foto'} alt="" width="112" height="84" loading="lazy" />
+						</a>
+					{/if}
+				</div>
+				<div class="local">
+					<p>{item.local}{item.localDetalhe ? ' · ' + item.localDetalhe : ''}</p>
+					<p class="data">Publicado em {formatarData(item.criadoEm)} por {item.autor}</p>
+				</div>
+			</li>
+		{/each}
+	</ul>
+{/if}
+
+{#if data.filtros.pagina > 1 || data.temMais}
+	<nav class="paginas" aria-label="Páginas">
+		{#if data.filtros.pagina > 1}
+			<a href={linkPagina(data.filtros.pagina - 1)}>← Anteriores</a>
+		{/if}
+		<span>Página {data.filtros.pagina}</span>
+		{#if data.temMais}
+			<a href={linkPagina(data.filtros.pagina + 1)}>Próximos →</a>
+		{/if}
+	</nav>
+{/if}
 
 <style>
 	.lista {
@@ -148,6 +229,66 @@
 	.local {
 		margin: 0;
 		font-size: 0.92rem;
+	}
+
+	.local p {
+		margin: 0;
+	}
+
+	.local .data {
+		font-size: 0.82rem;
+	}
+
+
+	.filtros {
+		display: flex;
+		align-items: end;
+		flex-wrap: wrap;
+		gap: 0.75rem;
+		margin-bottom: 1.25rem;
+	}
+
+	.filtros .busca {
+		flex: 1 1 14rem;
+	}
+
+	.detalhes {
+		margin: 0.3rem 0 0;
+		color: var(--suave);
+		font-size: 0.85rem;
+	}
+
+	h2 a {
+		color: inherit;
+		text-decoration: none;
+	}
+
+	h2 a:hover {
+		color: var(--azul);
+		text-decoration: underline;
+	}
+
+	.paginas {
+		display: flex;
+		justify-content: center;
+		gap: 1.5rem;
+		margin: -1.5rem 0 3rem;
+	}
+
+	.aviso-status, .vazio {
+		margin: 0 0 1rem;
+		padding: 0.7rem 0.85rem;
+		border-radius: 0.55rem;
+	}
+
+	.aviso-status {
+		border-left: 3px solid #4c7426;
+		background: #eef7de;
+	}
+
+	.vazio {
+		border: 1px dashed var(--borda);
+		color: var(--suave);
 	}
 
 	@media (max-width: 680px) {

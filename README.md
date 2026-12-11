@@ -1,53 +1,95 @@
 # Ach.ei
 
-Mural de achados e perdidos para a comunidade do campus, desenvolvido com **SvelteKit e TypeScript**. Na Sprint 1, qualquer visitante pode consultar os avisos e registrar um item perdido ou encontrado com nome, local, descrição e uma foto opcional.
+Mural de achados e perdidos do campus, feito com SvelteKit, TypeScript e PostgreSQL. Quem perdeu ou encontrou algo publica um aviso. O sistema procura avisos parecidos, avisa quem cadastrou alertas e põe as duas pessoas em contato sem expor o e-mail antes da hora.
 
 ## Integrantes
 
 - Angelo
 - Bruno
 
-## Como executar
+## Como rodar
 
-Com Node.js 24 e npm instalados, execute os comandos abaixo na pasta do projeto.
+Precisa de Node.js 24, npm e PostgreSQL 13 ou mais novo.
 
-```bash
-npm ci
-npm run dev
-```
+1. Suba o banco. Com Docker, basta `docker compose up -d`. Se o PostgreSQL estiver instalado no computador:
 
-Abra o endereço exibido no terminal. Para verificar a tipagem e a compilação, execute os comandos abaixo.
+   ```sql
+   CREATE USER achei WITH PASSWORD 'achei';
+   CREATE DATABASE achei OWNER achei;
+   ```
 
-```bash
-npm run check
-npm run build
-```
+2. Copie o `.env.example` para `.env` e ajuste o `DATABASE_URL` se precisar. O `SMTP_URL` é opcional: sem ele, os e-mails aparecem no terminal.
 
-## Rotas da Sprint 1
+3. Instale, crie as tabelas e rode:
 
-| Rota | O que faz |
+   ```bash
+   npm ci
+   npm run db:init
+   npm run dev
+   ```
+
+Com o banco vazio, o `db:init` cria contas de demonstração (`ana@achei.local`, `carlos@achei.local` e `admin@achei.local`, todas com a senha `achei123`) e alguns itens. Rodar de novo não apaga nada. Para começar do zero, use `npm run db:reset`. Para tornar uma conta administradora: `npm run db:admin -- email@exemplo.com`.
+
+Para conferir tipagem e build: `npm run check` e `npm run build`.
+
+## Funcionalidades
+
+- Cadastro, login e logout com sessão no banco e senha com hash scrypt.
+- Mural com busca (ignora acentos), filtros por situação, categoria e local, e paginação.
+- Cadastro de item com categoria, local, ponto de referência e foto. A foto é gerada de novo no servidor, o que apaga o EXIF e a localização GPS.
+- Itens parecidos: ao publicar, o sistema procura no tipo oposto (perdido x encontrado) usando a semelhança de texto do `pg_trgm`.
+- Alertas por palavra, com notificação no site e por e-mail.
+- Pedido de contato: o e-mail das duas pessoas só aparece depois que o autor aceita.
+- Item sensível: a foto fica escondida e quem pede contato responde uma pergunta que só o dono sabe.
+- Meus registros: editar, excluir, marcar como devolvido, reabrir, renovar e responder pedidos.
+- Avisos vencem em 60 dias e saem do mural.
+- Denúncias: com 3, o aviso sai do mural até a moderação analisar.
+- Moderação (`/admin`) com log de auditoria.
+- Estatísticas públicas.
+- Limite de tentativas, Content-Security-Policy e cabeçalhos de segurança.
+
+## Rotas
+
+| Rota | Acesso | O que faz |
+| --- | --- | --- |
+| `/` | todos | Página inicial |
+| `/mural` | todos | Lista com busca e filtros |
+| `/mural/[id]` | todos | Detalhe do item, itens parecidos, pedir contato e denunciar |
+| `/mural/[id]/foto` | todos (item sensível: só o autor e o admin) | Foto do item |
+| `/estatisticas` | todos | Números do mural |
+| `/entrar`, `/cadastro` | visitantes | Login e criação de conta |
+| `/registrar` | logado | Publica um item |
+| `/meus-registros` | logado | Avisos do usuário e pedidos de contato |
+| `/alertas` | logado | Cria e apaga alertas |
+| `/notificacoes` | logado | Notificações do usuário |
+| `/mural/[id]/editar` | autor ou admin | Edita ou exclui o item |
+| `/admin` | admin | Denúncias e auditoria |
+| `/sair` | logado (POST) | Encerra a sessão |
+
+## Banco de dados
+
+O schema completo está em [`db/schema.sql`](db/schema.sql).
+
+| Tabela | Guarda |
 | --- | --- |
-| `/` | Apresenta o Ach.ei e dá acesso ao mural e ao formulário. |
-| `/mural` | Lista os avisos com situação, nome, descrição, local e foto, quando houver. |
-| `/registrar` | Publica avisos de itens perdidos ou encontrados. |
+| `usuarios` | Nome, e-mail, hash da senha e papel (`usuario` ou `admin`) |
+| `sessoes` | Hash do token da sessão, dono e validade |
+| `locais` | Locais fixos do campus |
+| `itens` | Avisos: tipo, categoria, nome, local, descrição, foto, sensível e pergunta, status, validade |
+| `contatos` | Pedidos de contato (mensagem, resposta à pergunta, status) |
+| `alertas` | Termos que cada usuário quer acompanhar |
+| `notificacoes` | Avisos mostrados no site |
+| `denuncias` | Denúncias de avisos |
+| `auditoria` | Quem fez o quê e quando |
 
-O cabeçalho, a navegação e o rodapé são compartilhados pelas três páginas em [`+layout.svelte`](src/routes/+layout.svelte).
+As regras são conferidas no servidor e no banco, com `CHECK`, `UNIQUE` e chaves estrangeiras. Todas as consultas usam parâmetros (`$1`, `$2`...), então o texto digitado nunca vira SQL. O código que acessa o banco fica em `src/lib/server` e roda só no servidor.
 
-## Fluxo cliente-servidor
+## Roteiro de demonstração
 
-- **GET do mural.** [`mural/+page.server.ts`](src/routes/mural/+page.server.ts) usa `load`, tipada como `PageServerLoad`, para enviar os registros ao cliente. [`mural/+page.svelte`](src/routes/mural/+page.svelte) renderiza a lista com `{#each}`.
-- **POST do cadastro.** A Form Action em [`registrar/+page.server.ts`](src/routes/registrar/+page.server.ts) lê os campos com `request.formData()`, valida os dados no servidor e adiciona o aviso à lista em memória. A página recebe o resultado via `ActionData` e mostra a confirmação ou indica os campos que precisam de correção.
-- **Foto opcional.** O formulário usa `multipart/form-data` e aceita JPG, PNG ou WebP de até 3 MB. A miniatura do mural abre a foto original pelo endpoint `GET /mural/[id]/foto`.
-
-## Como demonstrar
-
-1. Abra **Mural** e confira os registros de exemplo carregados pelo servidor.
-2. Em **Registrar item**, selecione **Encontrei um item** e informe o nome, o local e uma descrição. Se quiser demonstrar o envio de imagem, anexe uma foto nos formatos aceitos.
-3. Clique em **Publicar no mural**. Na confirmação, use **Ver item no mural** para abrir a listagem com o novo aviso em destaque.
-4. Para demonstrar a validação do servidor, envie uma descrição com dez ou mais espaços. O servidor descarta os espaços das pontas e indica que a descrição precisa ser corrigida.
-
-## Dados em memória e banco planejado
-
-Os registros e as fotos da Sprint 1 ficam em memória no servidor. Ao reiniciar a aplicação, os cadastros feitos durante a execução são descartados e o mural volta aos registros de exemplo.
-
-O banco planejado é **PostgreSQL**. O modelo prevê uma tabela de usuários e outra de avisos com autor, situação, nome, local, descrição, data de criação e uma referência opcional à foto. O escopo final inclui autenticação por sessão, filtros no mural e uma área **Meus registros** para consultar, cadastrar, editar e excluir os próprios avisos, com as operações processadas no servidor.
+1. Sem login, abra o mural e busque "termica" (sem acento): aparece a "Garrafa térmica azul".
+2. Entre como `carlos@achei.local` e crie um alerta para "fone".
+3. Em outra janela anônima, entre como `ana@achei.local` e publique um fone encontrado, com foto. Aparecem itens parecidos, e o Carlos recebe a notificação (o e-mail sai no terminal).
+4. Como Carlos, abra a "Carteira marrom" (item sensível): a foto está escondida, e para pedir contato é preciso responder a pergunta.
+5. Como Ana, aceite o pedido em Meus registros. Os dois passam a ver o e-mail um do outro.
+6. Marque o item como devolvido: ele sai do mural e aparece em "Já devolvidos" e nas estatísticas.
+7. Entre como `admin@achei.local` e veja a auditoria em Moderação.

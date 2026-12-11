@@ -13,15 +13,25 @@
 		"preview": "vite preview",
 		"prepare": "svelte-kit sync || echo ''",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
-		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch"
+		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
+		"db:init": "node --env-file-if-exists=.env scripts/db-init.js",
+		"db:reset": "node --env-file-if-exists=.env scripts/db-init.js --reset",
+		"db:admin": "node --env-file-if-exists=.env scripts/db-admin.js"
 	},
 	"devDependencies": {
 		"@sveltejs/adapter-auto": "^8.0.0",
 		"@sveltejs/kit": "^3.0.0",
 		"@sveltejs/vite-plugin-svelte": "^7.2.0",
+		"@types/nodemailer": "^8.0.2",
+		"@types/pg": "^8.23.1",
 		"svelte": "^5.57.2",
 		"svelte-check": "^4.6.0",
 		"typescript": "^6.0.3",
 		"vite": "^8.3.0"
+	},
+	"dependencies": {
+		"nodemailer": "^10.6.6",
+		"pg": "^8.23.1",
+		"sharp": "^0.35.6"
 	}
 }

@@ -1,45 +1,35 @@
 import { fail } from '@sveltejs/kit';
-import { lerFoto } from '#lib/server/fotos.js';
-import { itens } from '#lib/server/itens.js';
-import type { Actions } from './$types';
+import { avisarInteressados } from '#lib/server/alertas.js';
+import { exigirLogin } from '#lib/server/auth.js';
+import { buscarItem, criarItem, itensParecidos, listarLocais } from '#lib/server/itens.js';
+import { passouDoLimite } from '#lib/server/limite.js';
+import { registrar } from '#lib/server/moderacao.js';
+import { validarItem } from '#lib/server/validacao.js';
+import type { Actions, PageServerLoad } from './$types';
 
-function lerCampo(dados: FormData, campo: string) {
-	const valor = dados.get(campo);
-	return typeof valor === 'string' ? valor.trim() : '';
-}
+export const load: PageServerLoad = async ({ locals, url }) => {
+	exigirLogin(locals.usuario, url);
+	return { locais: await listarLocais() };
+};
 
 export const actions = {
-	default: async ({ request }) => {
-		const dados = await request.formData();
-		const tipo = lerCampo(dados, 'tipo');
-		const nome = lerCampo(dados, 'nome');
-		const local = lerCampo(dados, 'local');
-		const descricao = lerCampo(dados, 'descricao');
-		const tipoValido = tipo === 'perdido' || tipo === 'encontrado';
-		const { foto, erro: erroFoto } = await lerFoto(dados.get('foto'));
+	default: async ({ request, locals, url }) => {
+		const usuario = exigirLogin(locals.usuario, url);
+		const { valores, erros, foto, temErro, item } = await validarItem(await request.formData());
 
-		const erros = {
-			tipo: tipoValido ? '' : 'Escolha uma situação.',
-			nome: nome.length < 3 || nome.length > 60 ? 'Use de 3 a 60 caracteres no nome.' : '',
-			local: local.length < 3 || local.length > 80 ? 'Use de 3 a 80 caracteres no local.' : '',
-			descricao:
-				descricao.length < 10 || descricao.length > 240
-					? 'Escreva uma descrição com 10 a 240 caracteres.'
-					: '',
-			foto: erroFoto
-		};
-
-		if (!tipoValido || erros.nome || erros.local || erros.descricao || erros.foto) {
-			return fail(400, {
-				erros,
-				reanexarFoto: Boolean(foto),
-				valores: { tipo, nome, local, descricao }
-			});
+		if (temErro) {
+			return fail(400, { erros, valores, reanexarFoto: Boolean(foto), limite: false });
+		}
+		if (passouDoLimite(`publicar:${usuario.id}`, 10, 60)) {
+			return fail(429, { erros, valores, reanexarFoto: false, limite: true });
 		}
 
-		const id = (itens[0]?.id ?? 0) + 1;
-		itens.unshift({ id, tipo, nome, local, descricao, foto });
+		const id = await criarItem(usuario.id, item, foto);
+		await registrar(usuario.id, 'item_criado', id, item.nome);
 
-		return { publicado: nome, id };
+		const criado = await buscarItem(id);
+		await avisarInteressados(criado, url.origin);
+
+		return { publicado: item.nome, id, parecidos: await itensParecidos(criado) };
 	}
 } satisfies Actions;

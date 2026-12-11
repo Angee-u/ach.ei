@@ -1,17 +1,22 @@
 import { error } from '@sveltejs/kit';
-import { itens } from '#lib/server/itens.js';
+import { buscarFoto, lerId } from '#lib/server/itens.js';
 import type { RequestHandler } from './$types';
 
-export const GET: RequestHandler = ({ params }) => {
-	const foto = itens.find((item) => String(item.id) === params.id)?.foto;
-	if (!foto) {
+export const GET: RequestHandler = async ({ params, locals }) => {
+	const id = lerId(params.id);
+	const foto = id ? await buscarFoto(id) : undefined;
+
+	// item sensível: para os outros, responde como se não tivesse foto
+	const podeVer =
+		foto && (!foto.sensivel || locals.usuario?.id === foto.usuarioId || locals.usuario?.papel === 'admin');
+	if (!foto || !podeVer) {
 		error(404, 'Foto não encontrada.');
 	}
 
-	return new Response(foto.conteudo, {
+	return new Response(new Uint8Array(foto.conteudo), {
 		headers: {
 			'Content-Type': foto.tipo,
-			'Cache-Control': 'no-store',
+			'Cache-Control': foto.sensivel ? 'private, no-store' : 'no-store',
 			'X-Content-Type-Options': 'nosniff'
 		}
 	});
