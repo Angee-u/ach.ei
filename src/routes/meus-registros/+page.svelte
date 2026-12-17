@@ -72,13 +72,13 @@
 		<ul class="grade">
 			{#each data.itens as item (item.id)}
 				<li class="cartao">
-					<span class="etiqueta" class:perdido={item.tipo === 'perdido'}>
+					<span class="etiqueta" class:perdido={item.tipo === 'perdido'} class:encontrado={item.tipo === 'encontrado'}>
 						{item.tipo === 'perdido' ? 'Perdido' : 'Encontrado'}
 					</span>
 					{#if item.status === 'devolvido'}
-						<span class="etiqueta neutra">Devolvido</span>
+						<span class="etiqueta devolvido">Devolvido</span>
 					{:else if item.expirado}
-						<span class="etiqueta neutra">Vencido</span>
+						<span class="etiqueta vencido">Vencido</span>
 					{/if}
 					<h3><a href={'/mural/' + item.id}>{item.nome}</a></h3>
 					<p class="ajuda">

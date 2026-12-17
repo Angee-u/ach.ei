@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import CampoSenha from '#lib/components/CampoSenha.svelte';
 	import type { PageProps } from './$types';
 
 	let { form }: PageProps = $props();
@@ -29,7 +30,7 @@
 			</div>
 			<div class="campo">
 				<label for="senha">Senha</label>
-				<input id="senha" name="senha" type="password" autocomplete="new-password" minlength="8" required />
+				<CampoSenha autocomplete="new-password" minlength={8} />
 				<p class="ajuda">Pelo menos 8 caracteres.</p>
 				{#if form?.erros?.senha}<p class="mensagem-erro">{form.erros.senha}</p>{/if}
 			</div>

@@ -14,6 +14,18 @@
 	--azul-escuro: #19289a;
 	--lima: #deff67;
 	--borda: #d7dcee;
+
+	/* cores de status: texto e fundo com contraste AA (mínimo 6:1) */
+	--perdido-texto: #874109;
+	--perdido-fundo: #fff0da;
+	--encontrado-texto: #1d5a2a;
+	--encontrado-fundo: #e3f5e1;
+	--devolvido-texto: #0c5360;
+	--devolvido-fundo: #dff3f6;
+	--vencido-texto: #8a1f1a;
+	--vencido-fundo: #fde8e6;
+	--sensivel-texto: #55238f;
+	--sensivel-fundo: #f1e8fb;
 	--fonte-titulo: 'Barlow Condensed', 'Arial Narrow', sans-serif;
 	color: var(--texto);
 	background: var(--fundo);
@@ -320,8 +332,30 @@ a {
 }
 
 .etiqueta.perdido {
-	background: #fff0da;
-	color: #874109;
+	background: var(--perdido-fundo);
+	color: var(--perdido-texto);
+}
+
+.etiqueta.encontrado {
+	background: var(--encontrado-fundo);
+	color: var(--encontrado-texto);
+}
+
+.etiqueta.devolvido {
+	background: var(--devolvido-fundo);
+	color: var(--devolvido-texto);
+}
+
+/* borda tracejada: o vencido não depende só da cor */
+.etiqueta.vencido {
+	border: 1px dashed var(--vencido-texto);
+	background: var(--vencido-fundo);
+	color: var(--vencido-texto);
+}
+
+.etiqueta.sensivel {
+	background: var(--sensivel-fundo);
+	color: var(--sensivel-texto);
 }
 
 .etiqueta.neutra {

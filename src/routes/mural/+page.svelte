@@ -11,6 +11,32 @@
 		Boolean(data.filtros.tipo || data.filtros.categoria || data.filtros.localId || data.filtros.busca)
 	);
 
+	// sem JS o painel de filtros fica sempre aberto; o botão só aparece com JS
+	let js = $state(false);
+	let filtrosAbertos = $state(false);
+	$effect(() => {
+		js = true;
+	});
+
+	function semParametro(nome: string) {
+		const parametros = new URLSearchParams(page.url.search);
+		parametros.delete(nome);
+		parametros.delete('pagina');
+		const texto = parametros.toString();
+		return page.url.pathname + (texto ? '?' + texto : '');
+	}
+
+	const ativos = $derived.by(() => {
+		const f = data.filtros;
+		const lista: { texto: string; remover: string }[] = [];
+		if (f.busca) lista.push({ texto: 'Busca: ' + f.busca, remover: semParametro('busca') });
+		if (f.tipo) lista.push({ texto: f.tipo === 'perdido' ? 'Perdidos' : 'Encontrados', remover: semParametro('tipo') });
+		if (f.categoria) lista.push({ texto: categorias[f.categoria] ?? String(f.categoria), remover: semParametro('categoria') });
+		if (f.localId) lista.push({ texto: data.locais.find((l) => l.id === f.localId)?.nome ?? 'Local', remover: semParametro('local') });
+		if (f.status === 'devolvido') lista.push({ texto: 'Já devolvidos', remover: semParametro('status') });
+		return lista;
+	});
+
 	// monta o link de outra página mantendo os filtros atuais
 	function linkPagina(numero: number) {
 		const parametros = new URLSearchParams(page.url.search);
@@ -37,7 +63,23 @@
 	<p class="aviso-status" role="status">Aviso excluído.</p>
 {/if}
 
-<form class="filtros" method="GET" role="search">
+<div class="area-filtros" class:js>
+	<div class="barra-filtros">
+		<button type="button" class="botao-filtros" aria-expanded={filtrosAbertos} aria-controls="painel-filtros" onclick={() => (filtrosAbertos = !filtrosAbertos)}>
+			<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" /><circle cx="16" cy="6" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="18" cy="18" r="2" /></svg>
+			Filtros
+			{#if ativos.length}<span class="qtd">{ativos.length}</span>{/if}
+		</button>
+		{#if ativos.length}
+			<ul class="chips" aria-label="Filtros ativos">
+				{#each ativos as filtro (filtro.texto)}
+					<li><a class="chip" href={filtro.remover} aria-label={'Remover filtro: ' + filtro.texto}>{filtro.texto} <span aria-hidden="true">×</span></a></li>
+				{/each}
+			</ul>
+		{/if}
+	</div>
+
+<form id="painel-filtros" class="filtros" class:fechado={js && !filtrosAbertos} method="GET" role="search">
 	<div class="campo busca">
 		<label for="busca">Buscar</label>
 		<input id="busca" name="busca" type="search" value={data.filtros.busca ?? ''} placeholder="Ex.: garrafa, chave, relógio" maxlength="60" />
@@ -80,6 +122,7 @@
 		<a href="/mural">Limpar filtros</a>
 	{/if}
 </form>
+</div>
 
 {#if data.itens.length === 0}
 	<p class="vazio">{filtrando ? 'Nenhum item com esses filtros.' : 'Nenhum aviso por aqui ainda.'}</p>
@@ -92,7 +135,7 @@
 	<ul class="lista" aria-label="Itens perdidos e encontrados">
 		{#each data.itens as item (item.id)}
 			<li class="colunas" class:selecionado={page.url.hash === '#item-' + item.id} id={'item-' + item.id}>
-				<span class:perdido={item.tipo === 'perdido'} class="situacao">
+				<span class:perdido={item.tipo === 'perdido'} class:encontrado={item.tipo === 'encontrado'} class="situacao">
 					{item.tipo === 'perdido' ? 'Perdido' : 'Encontrado'}
 				</span>
 				<div>
@@ -100,7 +143,7 @@
 					<p class="descricao">{item.descricao}</p>
 					<p class="detalhes">
 						{categorias[item.categoria]}
-						{#if item.sensivel}· <strong>item sensível</strong>{/if}
+						{#if item.sensivel}<span class="etiqueta sensivel">Item sensível</span>{/if}
 					</p>
 					{#if item.temFoto && !item.sensivel}
 						<a href={'/mural/' + item.id} class="foto" aria-label={'Ver ' + item.nome}>
@@ -180,8 +223,8 @@
 		justify-self: start;
 		padding: 0.24rem 0.55rem;
 		border-radius: 0.36rem;
-		background: #eaf0ff;
-		color: #263caa;
+		background: var(--encontrado-fundo);
+		color: var(--encontrado-texto);
 		font-size: 0.85rem;
 		font-weight: 700;
 	}
@@ -195,8 +238,8 @@
 	}
 
 	.perdido {
-		background: #fff0da;
-		color: #874109;
+		background: var(--perdido-fundo);
+		color: var(--perdido-texto);
 	}
 
 	h2 {
@@ -248,11 +291,75 @@
 		margin-bottom: 1.25rem;
 	}
 
+	.barra-filtros {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.6rem;
+		margin-bottom: 0.75rem;
+	}
+
+	.botao-filtros {
+		display: none;
+		align-items: center;
+		gap: 0.45rem;
+		min-height: 2.75rem;
+		padding: 0 0.9rem;
+		border: 1px solid var(--azul);
+		border-radius: 0.65rem;
+		background: var(--papel);
+		color: var(--azul);
+		font: inherit;
+		font-weight: 650;
+		cursor: pointer;
+	}
+
+	.qtd {
+		min-width: 1.3rem;
+		padding: 0 0.35rem;
+		border-radius: 1rem;
+		background: var(--azul);
+		color: var(--papel);
+		font-size: 0.78rem;
+		text-align: center;
+	}
+
+	.chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.chip {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		min-height: 2rem;
+		padding: 0 0.7rem;
+		border-radius: 1rem;
+		background: #eaf0ff;
+		color: #263caa;
+		font-size: 0.85rem;
+		font-weight: 650;
+		text-decoration: none;
+	}
+
+	.chip:hover {
+		background: #dbe5ff;
+	}
+
 	.filtros .busca {
 		flex: 1 1 14rem;
 	}
 
 	.detalhes {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.4rem;
 		margin: 0.3rem 0 0;
 		color: var(--suave);
 		font-size: 0.85rem;
@@ -292,6 +399,14 @@
 	}
 
 	@media (max-width: 680px) {
+		.area-filtros.js .botao-filtros {
+			display: inline-flex;
+		}
+
+		.filtros.fechado {
+			display: none;
+		}
+
 		.colunas {
 			grid-template-columns: 1fr;
 			gap: 0.35rem;

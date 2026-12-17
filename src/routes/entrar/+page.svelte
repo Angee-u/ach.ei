@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import CampoSenha from '#lib/components/CampoSenha.svelte';
 	import type { PageProps } from './$types';
 
 	let { form }: PageProps = $props();
@@ -30,7 +31,7 @@
 			</div>
 			<div class="campo">
 				<label for="senha">Senha</label>
-				<input id="senha" name="senha" type="password" autocomplete="current-password" required />
+				<CampoSenha autocomplete="current-password" />
 			</div>
 			<button class="botao" type="submit">Entrar</button>
 		</form>
