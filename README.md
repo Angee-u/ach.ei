@@ -66,6 +66,20 @@ Para conferir tipagem e build: `npm run check` e `npm run build`.
 | `/admin` | admin | Denúncias e auditoria |
 | `/sair` | logado (POST) | Encerra a sessão |
 
+## Banco em nuvem (Supabase)
+
+O projeto usa PostgreSQL e funciona com qualquer banco na nuvem. A conexão é feita só no servidor, pela variável `DATABASE_URL` (`src/lib/server/db.ts`), e o `.env` real nunca vai para o GitHub (está no `.gitignore`; só o `.env.example` é versionado).
+
+1. Crie um projeto em [supabase.com](https://supabase.com) e copie a string de conexão em **Connect > Session pooler**.
+2. Coloque no `.env`, trocando `[SENHA]` pela senha do banco:
+
+   ```
+   DATABASE_URL=postgresql://postgres.xxxx:[SENHA]@aws-0-regiao.pooler.supabase.com:5432/postgres?sslmode=no-verify
+   ```
+
+3. Crie as tabelas na nuvem com `npm run db:init`. O schema usa as extensões `unaccent` e `pg_trgm`, que o Supabase já oferece.
+4. Rode `npm run dev`. Os avisos criados, editados e excluídos no site aparecem na tabela `itens` do painel do Supabase (**Table Editor**).
+
 ## Banco de dados
 
 O schema completo está em [`db/schema.sql`](db/schema.sql).
